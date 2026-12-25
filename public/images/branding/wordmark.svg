@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 370 210"><defs>
+<path id="E" d="M0 12 10 0H43L38 17H20V31L40 28V44L20 47V62H44L38 80H9L0 70Z"/>
+<path id="R" fill-rule="evenodd" d="M0 0H37L47 12V36L36 44L51 72L32 82L20 51V80H2V16H-5ZM20 16V35L29 30V16Z"/>
+<path id="T" d="M3 0H48L43 18H31V80H12V18H-3Z"/>
+<g id="title">
+<path d="M44 0 38 17H21L19 26L41 38L44 68L34 80H0L6 62H25V52L2 39V12L13 0Z"/>
+<use xlink:href="#E" x="54"/>
+<path d="M151 0 146 18H128L126 46L131 62H153L147 80H117L106 64L105 16L116 0Z"/>
+<use xlink:href="#R" x="164"/><use xlink:href="#E" x="222"/><use xlink:href="#T" x="274"/>
+</g><g id="second"><path d="M354 0H374V33L386 30V0H405V80H386V48L374 51V80H355V18H349ZM421 0H441V80H421V18H414Z"/>
+<use xlink:href="#T" x="453"/>
+<path d="M510 0H530V62H551L545 80H511V18H504Z"/>
+<use xlink:href="#E" x="559"/><use xlink:href="#R" x="614"/>
+</g>
+</defs><g transform="translate(12 6)" stroke="#29292b" stroke-linejoin="round" stroke-width="8" fill="#29292b">
+<use xlink:href="#title" x="20" y="20"/><use xlink:href="#title" x="15" y="15"/><use xlink:href="#title" x="10" y="10"/><use xlink:href="#title" x="5" y="5"/><use xlink:href="#title"/>
+<use xlink:href="#title" fill="#fff9e9" stroke="none"/>
+</g><g transform="translate(-335 102)" stroke="#29292b" stroke-linejoin="round" stroke-width="8" fill="#29292b">
+<use xlink:href="#second" x="20" y="20"/><use xlink:href="#second" x="15" y="15"/><use xlink:href="#second" x="10" y="10"/><use xlink:href="#second" x="5" y="5"/><use xlink:href="#second"/>
+<use xlink:href="#second" fill="#fff9e9" stroke="none"/>
+</g></svg>

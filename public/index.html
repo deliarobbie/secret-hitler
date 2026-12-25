@@ -1,0 +1,101 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secret Hitler · Game Lobby</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+<body>
+<aside id="compact" aria-label="Activity summary">
+  <img src="images/branding/wordmark.svg" alt="Secret Hitler">
+  <div id="compactInfo"><strong id="compactPhase">Connecting</strong><span id="compactCount"></span></div>
+</aside>
+<main>
+<nav><span id="status">Connecting</span><button id="help"><i data-icon="book"></i>Lobby guide</button></nav>
+<header><h1><img src="images/branding/art.svg" alt="Secret Hitler"></h1><strong>Game Lobby</strong></header>
+
+<div id="deal">
+  <div id="privateName"></div>
+  <div id="stage">
+    <div class="envelope"><div class="flap"></div></div>
+    <div class="lift"><div class="flip">
+      <div class="reverse"><span>★</span></div>
+      <div class="face"><img id="portrait" alt=""></div>
+    </div></div>
+    <div class="pocket"></div>
+    <img id="membership" alt="">
+  </div>
+  <div id="brief" aria-live="polite"></div>
+  <button class="action" id="openCard">Open envelope</button>
+  <button class="action" id="confirm" hidden>Confirm role</button>
+  <div id="progress" role="status"></div>
+</div>
+<div class="board">
+<div id="tracks">
+  <button class="track" aria-label="Enlarge Liberal board">
+    <img src="images/boards/board-liberal.png" alt="Liberal board, five policies to win">
+    <img class="marker" src="images/boards/tracker.png" alt="Election tracker at zero">
+  </button>
+  <button class="track" aria-label="Enlarge Fascist board"><img id="fascistBoard" alt=""></button>
+
+</div>
+<section class="players">
+<h2><i data-icon="users"></i>Players <span id="count"></span></h2>
+<div id="list"></div>
+<button id="add">＋ Add test player</button>
+</section>
+<section class="settings">
+<h2><i data-icon="settings"></i>Game settings</h2>
+<fieldset id="options">
+<div class="setting">Player limit<div class="step"><button id="less" aria-label="Lower player limit">−</button><b id="limit">10</b><button id="more" aria-label="Raise player limit">+</button></div></div>
+<div class="setting">Discussion timer<div class="choices" id="timer"></div></div>
+<div class="setting">Seating order<div class="choices" id="order"></div></div>
+</fieldset>
+<small id="access"></small>
+</section>
+<div class="sidebar">
+  <div class="piles">
+    <div class="pile">
+      <div class="deck"><img src="images/boards/board-draw.png" alt=""><div id="drawStack" aria-hidden="true"></div></div>
+      <span>Draw pile <b id="drawCount"></b></span>
+    </div>
+    <div class="pile">
+      <div class="deck"><img src="images/boards/board-discard.png" alt=""><div id="discardStack" aria-hidden="true"></div></div>
+      <span>Discard pile <b id="discardCount"></b></span>
+    </div>
+  </div>
+<button id="chatTab" aria-expanded="false" aria-controls="chatPanel"><i data-icon="chat"></i>Chat <span id="unread" aria-live="polite"></span></button>
+<section class="chat" id="chatPanel" aria-label="Lobby chat">
+<h2><i data-icon="chat"></i>Lobby chat</h2>
+<div id="log" role="log"></div>
+<form id="send"><input id="message" required maxlength="220" aria-label="Message" placeholder="Type a message…" autocomplete="off"><button aria-label="Send message"><i data-icon="send"></i></button></form>
+</section>
+</div>
+</div>
+<footer><i data-icon="hour"></i><div><h2 id="waiting">Waiting for players</h2><span id="needed"></span></div><button id="start" disabled>Start game <i data-icon="arrow"></i></button></footer>
+<div id="controls"><button id="review">View my cards</button><button id="reset">End game</button></div>
+<p id="notice" role="alert"></p>
+<div class="legalLinks"><a href="/privacy">Privacy Policy</a><a href="/tos">Terms of Service</a></div>
+</main>
+<dialog id="legalReader" aria-label="Activity policies">
+  <button class="close" aria-label="Close policies">×</button>
+  <iframe title="Activity policies"></iframe>
+</dialog>
+<dialog id="zoom" aria-labelledby="boardTitle">
+  <button class="close" aria-label="Close">×</button>
+  <h2 id="boardTitle"></h2>
+  <div id="boardDetail" tabindex="0"></div>
+  <p id="boardInfo"></p>
+</dialog>
+<dialog id="guide"><button class="close" aria-label="Close">×</button><h2>Lobby guide</h2><p>Open this address in another tab to join as a new player. Click the pencil to change your name. The first player is the host.</p><p>The host can add test players or remove them with ×. With 5–10 seats filled, the host deals secret roles. Open your envelope privately and confirm when ready. Test players confirm automatically. Everyone enters the board together. The host can end the deal if a seat is abandoned.</p><p>Chat and settings stay in memory on this computer. Refresh this tab to reconnect. An unattended deal expires after 90 seconds.</p><details><summary>Ballots and policies</summary>
+<div class="samples"><img src="images/ballots/vote-yes.png" alt="Ja, yes"><img src="images/ballots/vote-no.png" alt="Nein, no"></div>
+<p>Vote Ja to approve a government or Nein to reject it. A tie fails.</p>
+<div class="samples"><img src="images/policies/policy-liberal.png" alt="Liberal policy"><img src="images/policies/policy-fascist.png" alt="Fascist policy"></div>
+<p>Five Liberal policies or six Fascist policies win the game for that party.</p>
+</details><hr><small>Based on Secret Hitler by Mike Boxleiter, Tommy Maranges and Mac Schubert. Adapted lettering, illustrations and lobby design. <a href="https://www.secrethitler.com/">Original game</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></small></dialog>
+<dialog id="profile"><button class="close" aria-label="Close">×</button><h2>Edit name</h2><form id="edit"><input id="username" required maxlength="18" aria-label="Player name"><button>Save</button></form><p id="problem" role="alert"></p></dialog>
+<dialog id="end"><button class="close" aria-label="Close">×</button><h2>End this game?</h2><p>Discard the roles and return everyone to the lobby.</p><button class="back" id="discard">End game</button></dialog>
+</body></html>
+
+
+

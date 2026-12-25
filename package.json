@@ -1,0 +1,20 @@
+{
+  "name": "secret-hitler-activity",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "build": "node build.mjs",
+    "dev": "npm run build && wrangler dev --local --ip 127.0.0.1",
+    "check": "npm run build && wrangler deploy --dry-run",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@discord/embedded-app-sdk": "2.5.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "wrangler": "4.177.0",
+    "miniflare": "5.20261217.1"
+  }
+}

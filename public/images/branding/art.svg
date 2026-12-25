@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 240">
+<defs>
+<path id="E" d="M0 12 10 0H43L38 17H20V31L40 28V44L20 47V62H44L38 80H9L0 70Z"/>
+<path id="R" fill-rule="evenodd" d="M0 0H37L47 12V36L36 44L51 72L32 82L20 51V80H2V16H-5ZM20 16V35L29 30V16Z"/>
+<path id="T" d="M3 0H48L43 18H31V80H12V18H-3Z"/>
+<g id="title">
+<path d="M44 0 38 17H21L19 26L41 38L44 68L34 80H0L6 62H25V52L2 39V12L13 0Z"/>
+<use xlink:href="#E" x="54"/>
+<path d="M151 0 146 18H128L126 46L131 62H153L147 80H117L106 64L105 16L116 0Z"/>
+<use xlink:href="#R" x="164"/><use xlink:href="#E" x="222"/><use xlink:href="#T" x="274"/>
+<path d="M354 0H374V33L386 30V0H405V80H386V48L374 51V80H355V18H349ZM421 0H441V80H421V18H414Z"/>
+<use xlink:href="#T" x="453"/>
+<path d="M510 0H530V62H551L545 80H511V18H504Z"/>
+<use xlink:href="#E" x="559"/><use xlink:href="#R" x="614"/>
+</g>
+<g id="branch" fill="#303033">
+<path d="M0 0Q40 0 77 -19Q50 0 0 3"/>
+<path id="leaf" d="M16 1Q5 -2 2 -14Q15 -11 16 1M22 1Q18 10 6 12Q9 1 22 1"/>
+<use xlink:href="#leaf" transform="translate(16 -2) rotate(-9)"/><use xlink:href="#leaf" transform="translate(32 -6) rotate(-13)"/><use xlink:href="#leaf" transform="translate(47 -11) rotate(-18)"/><path d="M58 -13Q72 -28 86 -25Q77 -14 58 -13"/>
+</g>
+</defs>
+<g transform="translate(261 54)" stroke="#29292b" stroke-linejoin="round" stroke-width="8" fill="#29292b">
+<use xlink:href="#title" x="20" y="20"/><use xlink:href="#title" x="15" y="15"/><use xlink:href="#title" x="10" y="10"/><use xlink:href="#title" x="5" y="5"/><use xlink:href="#title"/>
+<use xlink:href="#title" fill="#fff9e9" stroke="none"/>
+</g>
+<g fill="#ffe1b3" transform="translate(10 15) rotate(-9 110 100)">
+<path d="M72 126C17 46 75 21 114 21Q203 26 165 121L151 137 142 175Q111 197 85 172Z" fill="#be4332" transform="translate(9 13)"/>
+<path d="M72 126C17 46 75 21 114 21Q203 26 165 121L151 137 142 175Q111 197 85 172Z"/>
+<path fill="#ee8161" d="M71 90Q78 79 107 98Q105 128 81 117Q69 111 71 90M120 98Q138 84 154 91Q160 118 136 119Q123 118 120 98M104 136L113 116L122 136L114 133Z"/>
+<path stroke="#e58d6e" stroke-width="4" fill="none" d="M88 145Q113 157 140 145M96 144V155M108 147V159M120 147V159M132 144V155"/>
+<path fill="none" stroke="#29292b" stroke-width="19" stroke-linecap="round" d="M84 104C28 121 48 41 23 55C-6 71 10 153 54 148M143 102C203 108 171 158 201 145C229 133 203 74 181 54"/>
+<path fill="#29292b" d="M59 141Q90 136 93 152Q84 169 54 156L43 147Z"/><circle cx="77" cy="149" r="3"/>
+<path stroke="#29292b" stroke-width="3" fill="none" d="M92 153L106 159L110 165M106 159H114"/>
+</g>
+<g transform="translate(959 25)" fill="#ffe2b8">
+<path id="bird" d="M10 85L31 74Q42 34 73 62L95 89Q103 45 165 11Q174 31 155 55L202 30Q207 55 175 77L205 68Q200 101 155 112L220 137L197 144L206 158L141 143Q58 178 37 98L29 86Z"/>
+<path fill="#f5b588" d="M90 104Q146 101 178 78Q148 115 90 104M93 96Q128 59 152 53Q127 78 93 96"/>
+<circle cx="49" cy="74" r="5" fill="#29292b"/>
+<path d="M89 149L78 168H62M113 148L109 166H97" stroke="#ffe2b8" stroke-width="5" fill="none"/>
+<use xlink:href="#branch" transform="translate(25 78) rotate(102) scale(.74)"/>
+</g>
+<use xlink:href="#branch" transform="translate(736 190)"/><use xlink:href="#branch" transform="translate(464 190) scale(-1 1)"/>
+</svg>
