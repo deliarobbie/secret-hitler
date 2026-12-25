@@ -11,7 +11,7 @@
   <div id="compactInfo"><strong id="compactPhase">Connecting</strong><span id="compactCount"></span></div>
 </aside>
 <main>
-<nav><span id="status">Connecting</span><button id="help"><i data-icon="book"></i>Lobby guide</button></nav>
+<nav><span id="status">Connecting</span><button id="help"><i data-icon="book"></i>Game guide</button></nav>
 <header><h1><img src="images/branding/art.svg" alt="Secret Hitler"></h1><strong>Game Lobby</strong></header>
 
 <div id="deal">
@@ -31,6 +31,13 @@
   <div id="progress" role="status"></div>
 </div>
 <div class="board">
+<div id="session">
+  <div id="round"></div>
+  <div id="headline" aria-live="polite"></div>
+  <div class="voting"><strong id="participation"></strong><strong id="timerReadout"></strong></div>
+  <button id="takeTurn" aria-haspopup="dialog" hidden></button>
+  <button id="returnLobby" hidden>Return to lobby</button>
+</div>
 <div id="tracks">
   <button class="track" aria-label="Enlarge Liberal board">
     <img src="images/boards/board-liberal.png" alt="Liberal board, five policies to win">
@@ -56,15 +63,19 @@
 <div class="sidebar">
   <div class="piles">
     <div class="pile">
-      <div class="deck"><img src="images/boards/board-draw.png" alt=""><div id="drawStack" aria-hidden="true"></div></div>
-      <span>Draw pile <b id="drawCount"></b></span>
+      <span>Draw</span>
+      <div class="deck"><img src="images/boards/board-draw.png" alt=""><div id="drawStack" aria-hidden="true"></div><b id="drawCount"></b></div>
     </div>
     <div class="pile">
-      <div class="deck"><img src="images/boards/board-discard.png" alt=""><div id="discardStack" aria-hidden="true"></div></div>
-      <span>Discard pile <b id="discardCount"></b></span>
+      <span>Discard</span>
+      <div class="deck"><img src="images/boards/board-discard.png" alt=""><div id="discardStack" aria-hidden="true"></div><b id="discardCount"></b></div>
     </div>
   </div>
-<button id="chatTab" aria-expanded="false" aria-controls="chatPanel"><i data-icon="chat"></i>Chat <span id="unread" aria-live="polite"></span></button>
+<div class="tabs">
+  <button id="historyTab" aria-expanded="true" aria-controls="events">History</button>
+  <button id="chatTab" aria-expanded="false" aria-controls="chatPanel">Chat <span id="unread" aria-live="polite"></span></button>
+</div>
+<ul id="events" tabindex="0" aria-label="Game history"></ul>
 <section class="chat" id="chatPanel" aria-label="Lobby chat">
 <h2><i data-icon="chat"></i>Lobby chat</h2>
 <div id="log" role="log"></div>
@@ -77,6 +88,12 @@
 <p id="notice" role="alert"></p>
 <div class="legalLinks"><a href="/privacy">Privacy Policy</a><a href="/tos">Terms of Service</a></div>
 </main>
+<dialog id="outcome" aria-labelledby="outcomeTitle">
+  <button class="close" aria-label="Close">×</button>
+  <strong>Final result</strong><h2 id="outcomeTitle"></h2>
+  <p id="reason"></p><p id="score"></p>
+  <button class="back">View final table</button>
+</dialog>
 <dialog id="legalReader" aria-label="Activity policies">
   <button class="close" aria-label="Close policies">×</button>
   <iframe title="Activity policies"></iframe>
@@ -87,13 +104,29 @@
   <div id="boardDetail" tabindex="0"></div>
   <p id="boardInfo"></p>
 </dialog>
-<dialog id="guide"><button class="close" aria-label="Close">×</button><h2>Lobby guide</h2><p>Open this address in another tab to join as a new player. Click the pencil to change your name. The first player is the host.</p><p>The host can add test players or remove them with ×. With 5–10 seats filled, the host deals secret roles. Open your envelope privately and confirm when ready. Test players confirm automatically. Everyone enters the board together. The host can end the deal if a seat is abandoned.</p><p>Chat and settings stay in memory on this computer. Refresh this tab to reconnect. An unattended deal expires after 90 seconds.</p><details><summary>Ballots and policies</summary>
+<dialog id="guide"><button class="close" aria-label="Close">×</button><h2>Game guide</h2><p>Open this address in another tab to join as a new player. Click the pencil to change your name. The first player is the host.</p><p>The host can add test players or remove them with ×. With 5–10 seats filled, the host deals secret roles. Open your envelope privately and confirm when ready. Test players confirm and play automatically. Everyone enters the board together. The host can end the deal if a seat is abandoned.</p><p>Chat and settings stay in memory on this computer. Refresh this tab to reconnect. An unattended deal expires after 90 seconds.</p><details><summary>Player markers</summary><p>Look for YOU on your portrait. The President and Chancellor are marked above their cards. Known roles appear below names in red for Fascist, black for Hitler and blue for Liberal. Unmarked cards have hidden roles. Select a seat for details.</p></details>
+<details><summary>Playing a round</summary>
+<p>Choose a Chancellor in the nomination window. The last elected Chancellor cannot run, and with more than five living players the last President cannot run for Chancellor either. All living players vote, including the President and Chancellor candidates. Close a decision to see the board and use the action button to return. The optional discussion timer is a reminder. You may vote early.</p>
+<p>Three failed governments enact the top policy without a power and clear term limits. A face-up policy resets the tracker. During legislation the President discards one of three cards and the Chancellor enacts one of two. Both officials must stay silent until the decision is complete.</p>
+<p>Follow the board for investigations, peeks, special elections and executions. After five Fascist policies the Chancellor can request a veto. Approval advances the tracker. Refusal requires enacting a policy.</p>
+<p>Electing Hitler as Chancellor after three or more Fascist policies wins for the Fascists. Executing Hitler wins for the Liberals. Eliminated players must remain silent.</p></details>
+<details><summary>Ballots and policies</summary>
 <div class="samples"><img src="images/ballots/vote-yes.png" alt="Ja, yes"><img src="images/ballots/vote-no.png" alt="Nein, no"></div>
 <p>Vote Ja to approve a government or Nein to reject it. A tie fails.</p>
 <div class="samples"><img src="images/policies/policy-liberal.png" alt="Liberal policy"><img src="images/policies/policy-fascist.png" alt="Fascist policy"></div>
 <p>Five Liberal policies or six Fascist policies win the game for that party.</p>
 </details><hr><small>Based on Secret Hitler by Mike Boxleiter, Tommy Maranges and Mac Schubert. Adapted lettering, illustrations and lobby design. <a href="https://www.secrethitler.com/">Original game</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></small></dialog>
 <dialog id="profile"><button class="close" aria-label="Close">×</button><h2>Edit name</h2><form id="edit"><input id="username" required maxlength="18" aria-label="Player name"><button>Save</button></form><p id="problem" role="alert"></p></dialog>
+<dialog id="decision" aria-labelledby="decisionTitle" aria-describedby="decisionPrompt">
+  <button class="close" aria-label="Back to board">×</button>
+  <strong id="decisionLabel"></strong>
+  <h2 id="decisionTitle"></h2>
+  <p id="decisionPrompt"></p>
+  <div id="decisions"></div>
+  <div class="pollStatus"><span id="modalVotes"></span><span id="modalTime"></span></div>
+  <button class="closeBoard">Back to board</button>
+</dialog>
+<dialog id="execution" aria-labelledby="executionTitle"><button class="close" aria-label="Close">×</button><h2 id="executionTitle">Confirm execution</h2><p>Eliminate <strong id="targetName"></strong> from the game? This cannot be undone.</p><button class="back" id="confirmTarget">Execute</button></dialog>
 <dialog id="end"><button class="close" aria-label="Close">×</button><h2>End this game?</h2><p>Discard the roles and return everyone to the lobby.</p><button class="back" id="discard">End game</button></dialog>
 </body></html>
 

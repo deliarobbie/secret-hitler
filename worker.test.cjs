@@ -7,7 +7,7 @@ test('Worker authenticates participants, isolates tables and preserves private d
   let avatar='a_'+'a'.repeat(32)
   const mf=new Miniflare(convertV4MiniflareOptions({
     compatibilityDate:'2026-06-01',compatibilityFlags:['nodejs_compat'],
-    modules:['worker.mjs','room.mjs','identity.mjs'].map(path=>({type:'ESModule',path})),
+    modules:['worker.mjs','room.mjs','match.mjs','identity.mjs'].map(path=>({type:'ESModule',path})),
     durableObjects:{ROOMS:{className:'ActivityRoom',useSQLite:true}},
     bindings:{DISCORD_CLIENT_ID:app,DISCORD_CLIENT_SECRET:'fake',DISCORD_BOT_TOKEN:'mock'},
     outboundService:async req=>{
@@ -67,6 +67,25 @@ test('Worker authenticates participants, isolates tables and preserves private d
   assert.equal(restored.game.card,started.game.card)
   assert.ok(restored.game.board)
   assert.ok((await act(host)).expired)
+  seats[0]=(await join('1')).token
+  // Play to a verdict through authenticated requests, including private hands.
+  let state=await act(seats[0])
+  for(let step=0;step<180&&!state.game.result;step++){
+    const views=await Promise.all(seats.map(token=>act(token)))
+    const i=views.findIndex(s=>s.game.active)
+    assert.ok(i>=0)
+    const g=views[i].game
+    for(const {game} of views){
+      if(!game.active)assert.ok(!game.hand&&!game.peek&&!game.membership)
+      assert.ok(!game.roles&&!game.votes)
+    }
+    const choice=g.targets?.[0]??(g.phase==='vote'?true:g.hand?0:'done')
+    state=await act(seats[i],'move',{id:g.id,turn:g.turn,choice})
+    assert.ok(state.game,state.error)
+  }
+  assert.ok(state.game.result)
+  assert.equal(Object.keys(state.game.roles).length,5)
+  assert.equal((await act(seats[0],'reset',state.game.id)).game,null)
 })
 
 

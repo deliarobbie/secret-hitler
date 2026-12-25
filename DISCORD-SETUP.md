@@ -53,7 +53,7 @@ See [Worker assets](https://developers.cloudflare.com/workers/static-assets/get-
 - **Authorization fails** — Verify the redirect and that both credentials and the Application ID come from the same new app. Re-enter a secret with its matching secret put command if needed.
 - **Cannot verify participation** — Join the running instance again. Check the bot token and ensure you are using the Activity launcher.
 - **Local development** — `npm.cmd start` opens the separate local mode at http://127.0.0.1:4173. `npm.cmd run dev` runs the Worker locally for configuration checks. After edits, run `npm.cmd run deploy` to publish changes. Normal redeploys keep secrets.
-- **Scope** — The port includes lobby, chat, deals, private role review and board setup. Elections and policy play are still pending. Keep the existing attribution and review the [game license](https://www.secrethitler.com/) before considering wider distribution.
+- **Gameplay** — Play through nomination, private ballots, legislation, powers and victory. Verify that only the acting seat sees private decisions. Reconnect during a hand and use Return to lobby after victory. Test seats play automatically when enabled. Keep the existing attribution and review the [game license](https://www.secrethitler.com/) before considering wider distribution.
 
 ## Public policy links
 

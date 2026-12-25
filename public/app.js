@@ -49,6 +49,8 @@ function send(action='sync',value){
   return pending
 }
 function offline(label){
+  closeDecision()
+  actionKey=''
   $('compactPhase').textContent=label
   $('compactCount').textContent=''
   room=null
@@ -79,19 +81,34 @@ function updateChat(messages){
   const count=messages.slice(start).filter(m=>m.id!==room.me).length
   $('unread').textContent=count||''
 }
-function setChat(expanded){
+function setChat(expanded,focus=true){
+  $('historyTab').setAttribute('aria-expanded',!expanded)
   $('chatTab').setAttribute('aria-expanded',expanded)
+  $('events').hidden=expanded
   if(!expanded||!room)return
   updateChat(room.messages)
   $('log').scrollTop=$('log').scrollHeight
-  $('message').focus({preventScroll:true})
+  if(focus)$('message').focus({preventScroll:true})
 }
-$('chatTab').onclick=()=>setChat($('chatTab').getAttribute('aria-expanded')!=='true')
+$('historyTab').onclick=()=>setChat(false)
+$('chatTab').onclick=()=>setChat(true)
 $('chatPanel').onkeydown=e=>{
   if(e.key==='Escape'&&room?.game){
     setChat(false)
     $('chatTab').focus()
   }
+}
+function avatarFor(p){
+  const avatar=el('span','','avatar a'+p.face)
+  avatar.innerHTML='<span></span>'
+  if(p.avatar){
+    const photo=new Image()
+    photo.alt=''
+    photo.onerror=()=>photo.remove()
+    photo.src=p.avatar
+    avatar.append(photo)
+  }
+  return avatar
 }
 function render(){
   const {me,host,people,settings,messages}=room
@@ -101,34 +118,27 @@ function render(){
     ?room.game.ready+'/'+n+' confirmed'
     :n+(n===1?' player':' players')
   $('status').className='online'
-  $('status').textContent=activity?'Discord Activity':'Local session'
+  $('status').textContent=room.game?.board&&!review?'Connected':activity?'Discord Activity':'Local session'
   $('message').disabled=false
   const game=room.game
   displayDeal(game,own)
-  const key=JSON.stringify([me,host,people,settings,game?.id,game?.board])
+  const key=JSON.stringify([me,host,people,settings,game?.id,game?.board,game?.turn])
   if(previous!==key){
     previous=key
     $('count').textContent=game?n+' seats':n+' / '+settings.limit
     const list=$('list')
     list.replaceChildren()
+    const reveal=game?.ballot&&game.ballot.round!==revealedRound
+    if(reveal)revealedRound=game.ballot.round
     const roster=game?.board?game.seats.map(id=>people.find(p=>p.id===id)):people
     for(const p of roster){
       const row=el('div','','row')
-      const avatar=el('span','','avatar a'+p.face)
-      avatar.innerHTML='<span></span>'
-      if(p.avatar){
-        const photo=new Image()
-        photo.alt=''
-        photo.onerror=()=>photo.remove()
-        photo.src=p.avatar
-        avatar.append(photo)
-      }
+      const avatar=avatarFor(p)
       row.append(avatar,el('b',p.name))
       if(game){
         row.title=p.name
-        const role=p.id===me?game.role:game.known?.[p.id]
-        if(p.id===me)row.append(el('small','You'))
-        if(role)row.append(el('span',role,'badge '+role))
+        const role=game.roles?.[p.id]??(p.id===me?game.role:game.known?.[p.id])
+        if(game.board)decorateSeat(row,game,p.id,reveal,role)
         list.append(row)
         continue
       }
@@ -207,7 +217,7 @@ for(const link of document.querySelectorAll('.legalLinks a')){
     $('legalReader').showModal()
   }
 }
-document.querySelectorAll('.close,.back').forEach(b=>b.onclick=()=>b.closest('dialog').close())
+document.querySelectorAll('.close,.back,.closeBoard').forEach(b=>b.onclick=()=>b.closest('dialog').close())
 $('edit').onsubmit=async e=>{
   e.preventDefault()
   if(await send('rename',$('username').value))$('profile').close()
@@ -236,9 +246,18 @@ function clearCards(){
 function displayDeal(game,own){
   if(dealId!==game?.id){
     clearTimeout(animation)
+    closeDecision()
+    revealedRound=0
+    actionKey=''
+    $('decisions').replaceChildren()
+    $('events').replaceChildren()
+    $('outcome').close()
+    $('message').placeholder='Type a message…'
+    $('send').querySelector('button').disabled=false
+    document.querySelectorAll('#tracks .placed').forEach(card=>card.remove())
     dealId=game?.id
     opened=review=false
-    setChat(false)
+    setChat(!!game,false)
     lastSeen=''
     $('unread').textContent=''
     $('message').value=''
@@ -251,13 +270,33 @@ function displayDeal(game,own){
     $('brief').textContent=''
     window.scrollTo(0,0)
   }
+  if(game?.result&&review){
+    review=opened=false
+    clearCards()
+  }
+  $('controls').hidden=false
   const board=game?.board&&!review
   document.body.className=!game?'':board?'playing':'dealing'
+  const controls=$('controls')
+  const nav=document.querySelector('nav')
+  if(board&&controls.parentNode!==nav){
+    nav.append(controls)
+    $('review').textContent='My cards'
+    $('reset').textContent='•••'
+    $('reset').title='End game'
+    $('reset').setAttribute('aria-label','End game')
+    $('help').textContent='Guide'
+    $('status').textContent='Connected'
+  }else if(!board&&controls.parentNode===nav){
+    $('notice').before(controls)
+    $('review').textContent='View my cards'
+    $('reset').textContent='End game'
+    $('help').innerHTML=icon('book')+'Game guide'
+  }
   if(!game)return
   $('reset').hidden=!own
   $('review').hidden=!board
   if(board){
-    // A lobby started before pile counts were added only supports the opening setup.
     renderPile('draw',game.drawCount??17)
     renderPile('discard',game.discardCount??0)
     if($('tracks').dataset.deal!==game.id){
@@ -265,6 +304,7 @@ function displayDeal(game,own){
       buildTracks(game)
       window.scrollTo(0,0)
     }
+    renderMatch(game,own)
     return
   }
   const n=room.people.length
@@ -343,7 +383,7 @@ function buildTracks(game){
   $('fascistBoard').src='images/boards/board-fascist-'+bracket+'.png'
   $('fascistBoard').alt='Fascist board for '+bracket+' players'
   const descriptions=[
-    'Five Liberal policies win the game. The election tracker starts at zero.',
+    'Five Liberal policies win the game. Three failed governments enact the top policy without a presidential power.',
     game.powers.map((power,i)=>power?(i+1)+' · '+power:null).filter(Boolean).join('   /   ')
   ]
   document.querySelectorAll('button.track').forEach((track,i)=>{
@@ -362,6 +402,296 @@ function buildTracks(game){
     }
   })
 }
+const phaseNames={
+  nominate:'Nomination',vote:'Election',discard:'Legislation',enact:'Legislation',
+  veto:'Veto request',investigate:'Investigation',membership:'Party membership',
+  peek:'Policy peek',special:'Special election',execute:'Execution',finished:'Game over'
+}
+function playerName(id){return room.people.find(p=>p.id===id)?.name??''}
+function policyImage(policy){
+  const img=new Image()
+  img.src='images/policies/policy-'+policy.toLowerCase()+'.png'
+  img.alt=policy+' policy'
+  return img
+}
+function paintBoards(g){
+  const marker=document.querySelector('#tracks .marker')
+  marker.style.left=(35.74+g.tracker*9.18)+'%'
+  marker.alt='Election tracker '+g.tracker+' of 3'
+  document.querySelectorAll('button.track').forEach((track,index)=>{
+    const side=index?'Fascist':'Liberal'
+    track.setAttribute('aria-label','Enlarge '+side+' board, '+g[side]+' policies')
+    const placed=track.querySelectorAll('.placed').length
+    for(let j=placed;j<g[side];j++){
+      const card=policyImage(side)
+      card.className='placed'
+      card.style.left=((index?9.9:16.8)+13.6*j)+'%'
+      track.append(card)
+    }
+  })
+}
+let actionKey='',clockOffset=0
+function countdown(){
+  const g=room?.game
+  if(!g?.deadline||g.phase!=='vote')return
+  const seconds=Math.max(0,Math.ceil((g.deadline-Date.now()-clockOffset)/1000))
+  $('timerReadout').textContent=seconds?'Discuss · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Time up · Cast your vote'
+  $('modalTime').textContent=$('timerReadout').textContent
+  $('timerReadout').textContent=seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Time up'
+}
+setInterval(countdown,500)
+function play(g,choice){
+  if(!room||room.game?.id!==g.id||room.game.turn!==g.turn)return
+  const controls=document.querySelectorAll('#decisions button,#takeTurn')
+  for(const b of controls)b.disabled=true
+  send('move',{id:g.id,turn:g.turn,choice}).then(ok=>{
+    if(!ok)for(const b of controls)b.disabled=false
+  })
+}
+let revealedRound=0,openDelay
+function closeDecision(){
+  clearTimeout(openDelay)
+  $('execution').close()
+  $('decision').close()
+}
+function openDecision(){
+  clearTimeout(openDelay)
+  if(!room?.game?.active||review||document.querySelector('dialog[open]'))return
+  if(getComputedStyle($('compact')).display!=='none')return
+  $('decision').showModal()
+  $('decision').scrollTop=0
+}
+$('takeTurn').onclick=openDecision
+function ballotImage(yes){
+  const img=new Image()
+  img.src='images/ballots/vote-'+(yes?'yes':'no')+'.png'
+  img.alt=yes?'Ja (yes)':'Nein (no)'
+  return img
+}
+// The illustrated fallback stays behind a Discord photo if one is available.
+function seatArt(index){
+  const hair=['#543325','#402c22','#27201f','#793e28','#c48643','#5b3628','#25201d','#ab572f','#ddaa63','#422b25'][index]
+  const skin=['#ffc690','#e6a26e','#bc7750','#ffce98','#f4b780'][index%5]
+  const coat=['#69704a','#93412c','#345867','#3b4745','#70444d'][index%5]
+  const styles=[
+    'M22 39Q16 13 39 9Q75 -2 79 33L78 45Q71 41 64 25Q48 40 27 34L24 45Z',
+    'M21 43Q12 24 24 19Q21 8 39 10Q53 -1 62 9Q80 6 76 22Q87 29 77 45L71 32Q44 36 31 24L24 44Z',
+    'M22 43Q10 12 45 8Q79 4 79 42L74 45L69 28L32 26L25 44Z',
+    'M20 43Q10 13 38 10Q47 2 67 6L63 11Q82 13 77 43L72 40L66 25Q42 37 30 29L24 44Z'
+  ]
+  const long=[0,3,6,9].includes(index)
+  const glasses=[1,5,8].includes(index)
+  const art=el('div','','illustration')
+  art.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">
+    ${long?'<path fill="'+hair+'" d="M48 9Q18 7 18 43Q14 62 9 70Q11 83 41 81H73Q93 79 90 65Q82 51 81 35Q80 7 48 9Z"/>':''}
+    <path fill="${coat}" d="M9 105Q9 75 44 72H56Q91 75 91 105Z"/>
+    <path fill="${skin}" d="M41 58H59V76L50 84L41 76Z"/>
+    <path fill="#ffe6bd" d="M40 70L50 81L60 70L66 74L59 88L50 82L41 88L34 74Z"/>
+    <g fill="${skin}"><circle cx="25" cy="46" r="7"/><circle cx="75" cy="46" r="7"/><rect x="23" y="15" width="54" height="56" rx="26"/></g>
+    <path fill="${hair}" d="${styles[index%4]}"/>
+    <g fill="#29201e"><ellipse cx="39" cy="44" rx="2.8" ry="4"/><ellipse cx="61" cy="44" rx="2.8" ry="4"/></g>
+    <g fill="none" stroke-linecap="round" stroke-width="2.3">
+      <path stroke="#b36549" d="M50 46L48 51H51"/>
+      <path stroke="#663727" d="M43 57Q50 63 57 57"/>
+      ${glasses?'<g stroke="#372b28"><circle cx="38" cy="44" r="9"/><circle cx="62" cy="44" r="9"/><path d="M47 44H53M29 43L24 41M71 43L76 41"/></g>':''}
+    </g>
+    ${index===2||index===7?'<path fill="'+hair+'" d="M35 60Q42 50 50 54Q58 50 65 60Q54 62 50 58Q46 62 35 60Z"/>':''}
+  </svg>`
+  return art
+}
+
+function decorateSeat(row,g,id,reveal,role){
+  const seat=el('div','','seatCard')
+  const portrait=el('div','','portrait')
+  const avatar=row.querySelector('.avatar')
+  avatar.replaceChildren(seatArt(room.people.findIndex(p=>p.id===id)),...avatar.querySelectorAll('img'))
+  portrait.append(avatar)
+  const labels=[row.title]
+  if(id===room.me){
+    row.classList.add('mine')
+    portrait.append(el('strong','YOU','youTag'))
+    labels.push('You')
+  }
+  const title=el('div','','office')
+  if(g.dead.includes(id)){
+    row.classList.add('eliminated')
+    title.textContent='Out'
+    labels.push('Eliminated')
+  }else if(id===g.president||id===g.nominee){
+    title.textContent=id===g.president?'President':'Chancellor'
+    labels.push(title.textContent)
+  }
+  if(g.ballot&&Object.hasOwn(g.ballot.votes,id)){
+    const yes=g.ballot.votes[id]
+    const card=ballotImage(yes)
+    card.className='ballot'
+    if(reveal)card.classList.add('reveal')
+    card.title='Round '+g.ballot.round+' · '+card.alt
+    card.setAttribute('aria-label',card.title)
+    portrait.append(card)
+  }
+  seat.append(portrait,row.querySelector('b'))
+  if(role){
+    const banner=el('div','','roleBanner '+role)
+    if(role!=='Liberal')banner.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 1C0 1 -2 17 6 18V22H9V19H11V22H13V19H15V22H18V18C26 17 24 1 12 1ZM4 12a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0M13.4 12a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0M12 15L10 18H14Z"/></svg>'
+    banner.append(role)
+    seat.append(banner)
+    labels.push(role)
+  }
+  row.append(title,seat)
+  row.tabIndex=0
+  row.title=labels.join(' · ')
+  row.setAttribute('role','group')
+  row.setAttribute('aria-label',row.title)
+}
+function renderHistory(g){
+  const groups=[]
+  for(const line of g.history){
+    const round=line.match(/^Round (\d+) · (.*)$/)
+    if(round)groups.unshift({title:'Round '+round[1],entries:[]})
+    if(!groups.length)groups.push({title:'Round 1',entries:[]})
+    groups[0].entries.push(round?round[2]:line)
+  }
+  const log=$('events')
+  log.replaceChildren()
+  if(!groups.length)log.append(el('li',playerName(g.president)+' is the first President.'))
+  for(const group of groups){
+    const item=el('li','')
+    item.append(el('strong',group.title))
+    for(const entry of group.entries){
+      if(/^(Elected|Rejected) · /.test(entry)){
+        const [result,tally,...votes]=entry.split(' · ')
+        const details=el('details','')
+        details.append(el('summary',result+' · '+tally),el('p',votes.join(' · ')))
+        item.append(details)
+      }else item.append(el('p',entry))
+    }
+    log.append(item)
+  }
+}
+function renderMatch(g,own){
+  const {phase,active,round,ballot}=g
+  const p=playerName(g.president),c=playerName(g.nominee)
+  $('compactPhase').textContent=g.result?g.result.winner+' victory':phaseNames[phase]
+  $('compactCount').textContent=g.Liberal+' L · '+g.Fascist+' F'
+  $('message').disabled=$('send').querySelector('button').disabled=g.muted
+  $('message').placeholder=g.muted?'Chat paused':'Type a message…'
+  $('reset').hidden=!own||!!g.result
+  $('review').hidden=!!g.result
+  $('controls').hidden=!!g.result
+  clockOffset=g.serverTime-Date.now()
+  if(g.deadline)countdown()
+  else $('modalTime').textContent=$('timerReadout').textContent=''
+  $('participation').textContent=phase==='vote'?g.voted+'/'+(g.seats.length-g.dead.length)+' voted':''
+  $('modalVotes').textContent=$('participation').textContent
+  const key=[g.id,g.turn,active,g.result&&own].join('/')
+  if(key===actionKey)return
+  actionKey=key
+  closeDecision()
+  $('zoom').close()
+  paintBoards(g)
+  $('session').className=g.result?'victory '+g.result.winner:active?'acting':''
+  $('round').textContent=g.result?'Final result':'Round '+round+' · '+phaseNames[phase]
+  const prompts={
+    nominate:'Choose a Chancellor to nominate.',
+    vote:'Vote on President '+p+' and Chancellor '+c+'.',
+    discard:'Discard one policy. Pass the other two to '+c+'.',
+    enact:'Choose the policy to enact.'+(g.canVeto?' You may request a veto.':''),
+    veto:'Discard both policies and advance the election tracker?',
+    peek:'Next three policies, from left to right. Only you see these.',
+    investigate:'Choose a player to inspect their party membership.',
+    membership:playerName(g.membership?.id)+' belongs to the '+g.membership?.party+' party.',
+    special:'Choose the next President for one special election.',
+    execute:'Choose a player to execute. Their role will stay secret unless they are Hitler.'
+  }
+  const waiting={
+    nominate:p+' is nominating a Chancellor.',
+    vote:g.myVote===undefined?'Waiting for the ballots.':'You voted '+(g.myVote?'Ja':'Nein')+'. Waiting for the other ballots.',
+    discard:p+' is discarding one policy.',
+    enact:c+' is choosing a policy.',
+    veto:p+' is considering the veto.',
+    peek:p+' is viewing the next three policies.',
+    investigate:p+' is choosing whom to investigate.',
+    membership:p+' is reviewing a party membership.',
+    special:p+' is choosing a temporary President.',
+    execute:p+' is choosing whom to execute.'
+  }
+  const title=g.result?g.result.winner+' victory':phase==='vote'?p+' & '+c:
+    active?'Your turn':waiting[phase]
+  $('headline').textContent=title
+  $('headline').title=g.result?.reason??title
+  if(g.result){
+    $('reason').textContent=g.result.reason
+    $('score').textContent='Liberal '+g.Liberal+'/5   ·   Fascist '+g.Fascist+'/6'
+    $('outcomeTitle').textContent=title
+    $('outcome').className=g.result.winner
+    if(!document.querySelector('dialog[open]')&&getComputedStyle($('compact')).display==='none')$('outcome').showModal()
+  }
+  renderHistory(g)
+  const actions={nominate:'Choose Chancellor',vote:'Cast vote',discard:'Discard a policy',enact:'Enact a policy',
+    veto:'Review veto',investigate:'Investigate a player',membership:'View membership',
+    peek:'Peek at policies',special:'Choose President',execute:'Choose a player'}
+  $('takeTurn').disabled=false
+  $('takeTurn').hidden=!active
+  $('takeTurn').textContent=actions[phase]??''
+  $('returnLobby').hidden=!g.result||!own
+  $('returnLobby').onclick=()=>send('reset',g.id)
+  const area=$('decisions')
+  area.replaceChildren()
+  function option(label,choice,img){
+    const b=el('button','',img?'picture':'')
+    if(img)b.append(img)
+    b.append(el('span',label))
+    b.onclick=()=>play(g,choice)
+    area.append(b)
+    return b
+  }
+  if(!active)return
+  $('decisionTitle').textContent=actions[phase]
+  $('decisionLabel').textContent='Round '+round+' · '+(g.hand||g.peek||g.membership?'Private':phaseNames[phase])
+  $('decisionPrompt').textContent=prompts[phase]
+  area.className=g.targets?'targets':phase
+  if(g.targets){
+    for(const id of g.targets){
+      const b=option(playerName(id),id)
+      const person=room.people.find(p=>p.id===id)
+      b.prepend(avatarFor(person))
+      if(phase==='execute')b.onclick=()=>{
+        $('targetName').textContent=person.name
+        $('confirmTarget').onclick=()=>{
+          $('execution').close()
+          play(g,id)
+        }
+        $('execution').showModal()
+      }
+    }
+  }
+  if(phase==='vote'){
+    for(const yes of [true,false]){
+      const img=ballotImage(yes)
+      img.alt=''
+      option(yes?'Ja · Yes':'Nein · No',yes,img)
+    }
+  }
+  if(g.hand)g.hand.forEach((policy,index)=>option(phase==='discard'?'Discard':'Enact',index,policyImage(policy)))
+  if(g.canVeto)option('Request veto','veto')
+  if(phase==='veto'){
+    option('Accept veto',true)
+    option('Refuse veto',false)
+  }
+  if(g.peek)area.append(...g.peek.map(policyImage))
+  if(g.membership){
+    const img=new Image()
+    img.src='images/membership/party-membership-'+g.membership.party.toLowerCase()+'.png'
+    img.alt=g.membership.party+' membership'
+    area.append(img)
+  }
+  if(g.peek||g.membership)option('Done','done')
+  // Give the table a moment to reveal the ballot before covering it.
+  if(ballot&&ballot.round!==revealedRound)openDelay=setTimeout(openDecision,1250)
+  else openDecision()
+}
+
 window.addEventListener('pagehide',()=>{
   if(!activity&&!room?.game)navigator.sendBeacon('/room',new Blob([JSON.stringify({token,action:'leave'})],{type:'application/json'}))
 })

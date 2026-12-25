@@ -1,4 +1,5 @@
-﻿import {randomUUID,randomInt} from 'node:crypto'
+import {shuffle,begin,move,view,tick,muted} from './match.mjs'
+import {randomUUID} from 'node:crypto'
 const art={
   Liberal:Array.from({length:6},(_,i)=>'role-liberal-'+(i+1)+'.png'),
   Fascist:Array.from({length:3},(_,i)=>'role-fascist-'+(i+1)+'.png'),
@@ -8,13 +9,6 @@ const names=['Ada','Otto','Clara','Max','Fritz','Emma','Hans','Lena','Karl','Ver
 export function createRoom(saved){
 let {people=[], messages=[], settings={limit:10,timer:0,order:'Random'},game=null}=saved??{}
 
-function shuffle(items){
-  for(let i=items.length-1;i>0;i--){
-    const j=randomInt(i+1)
-    ;[items[i],items[j]]=[items[j],items[i]]
-  }
-  return items
-}
 function deal(){
   const n=people.length
   if(n<5||n>10) throw Error('You need 5–10 players.')
@@ -31,15 +25,20 @@ function deal(){
     powers:[n>=9?'Investigate':null,n>=7?'Investigate':null,n>=7?'Special election':'Policy peek','Execution','Execution + veto','Victory']}
   messages=[]
 }
+function allies(id){
+  const role=game.roles.get(id)
+  if(role!=='Fascist'&&!(role==='Hitler'&&game.seats.length<=6))return {}
+  return Object.fromEntries([...game.roles].filter(([key,r])=>key!==id&&r!=='Liberal'))
+}
+function name(id){return people.find(p=>p.id===id).name}
 function privateView(me){
   if(!game)return null
   const {id,seats,roles,ready,powers}=game
   const role=roles.get(me.id)
-  const canSee=role==='Fascist'||(role==='Hitler'&&seats.length<=6)
   const board=ready.size===seats.length
   return {id,role,card:game.cards.get(me.id),confirmed:ready.has(me.id),ready:ready.size,board,
     ...(board?{seats,powers,drawCount:game.drawPile.length,discardCount:game.discardPile.length,
-      known:canSee?Object.fromEntries([...roles].filter(([key,r])=>key!==me.id&&r!=='Liberal')):{}}:{})}
+      known:allies(me.id),...view(game,me.id)}:{})}
 }
 function prune(){
   // Keep the original seats and deal intact through reloads and background tabs.
@@ -82,9 +81,12 @@ function update({token,action,value},identity){
     prune()
   }else if(action==='confirm'&&game&&value===game.id){
     game.ready.add(me.id)
+  }else if(action==='move'&&game?.phase){
+    move(game,me.id,value,name,settings.timer)
   }else if(game&&action!=='sync'&&!(action==='chat'&&game.ready.size===people.length)){
     throw Error('The deal is locked.')
   }else if(action==='chat'){
+    if(game&&muted(game,me.id))throw Error('Chat is paused for you.')
     if(typeof value!=='string'||!value.trim()||value.length>220) throw Error('Invalid message.')
     messages.push({name:me.name,text:value.trim(),time:Date.now(),id:me.id})
     messages=messages.slice(-60)
@@ -105,6 +107,10 @@ function update({token,action,value},identity){
     else if(action==='timer' && [0,1,2,3].includes(value)) settings.timer=value
     else if(action==='order' && ['Random','Join order'].includes(value)) settings.order=value
     else throw Error('Invalid setting.')
+  }
+  if(game&&game.ready.size===people.length){
+    if(!game.phase)begin(game)
+    if(action==='sync')tick(game,people,name,settings.timer,allies)
   }
   return {me:me.id,host:host.id,settings,messages,game:privateView(me),people:people.map(({id,name,bot,face,avatar})=>({id,name,bot,face,avatar}))}
 }

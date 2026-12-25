@@ -82,8 +82,10 @@ export class ActivityRoom extends DurableObject{
     if(!user||user.expires<=Date.now())return {expired:true,error:'Session expired. Reopen the Activity in Discord.'}
     if(action==='rename'||action==='leave'||(['add','remove'].includes(action)&&this.env.TEST_PLAYERS!=='true'))return {error:'This action is disabled in Discord.'}
     try{
+      const before=this.room.snapshot().game
+      const turn=before?.turn, votes=before?.votes?.size
       const result=this.room.update({token:user.seat,action,value})
-      if(action!=='sync'||Date.now()-this.savedAt>8000)this.save()
+      if(action!=='sync'||turn!==result.game?.turn||votes!==before?.votes?.size||Date.now()-this.savedAt>8000)this.save()
       return result
     }catch(e){return {error:e.message}}
   }

@@ -29,7 +29,7 @@ async function launch(){
   window.activitySession={token,instance,testPlayers}
   const help=document.querySelectorAll('#guide > p')
   help[0].textContent='Launch together in the same Discord Activity. The first player is the host. Rejoin with the same Discord account to recover your seat.'
-  help[1].textContent='The host can deal with 5 to 10 players. Confirm your private cards to enter the board together.'+(testPlayers?' Test players confirm automatically.':'')
+  help[1].textContent='The host can deal with 5 to 10 players. Confirm your private cards to enter the board together.'+(testPlayers?' Test players confirm and play automatically.':'')
   help[2].textContent='The room uses Discord display names. Chat and game data expire after inactivity.'
   table.inert=false
   const script=document.createElement('script')
